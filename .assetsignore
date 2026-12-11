@@ -16,6 +16,8 @@ scripts
 src
 docs
 tests
+variants
+skills
 supabase
 package.json
 package-lock.json

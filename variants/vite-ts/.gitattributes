@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+src/** text eol=lf
+worker/** text eol=lf
+scripts/** text eol=lf
+.githooks/* text eol=lf

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// 1초 정적 무결성·구문·버전·HTML·에셋·보안 통합 점검기 (외부 의존성 0개)
-// 사용법: npm run doctor (pretest 및 .githooks/pre-commit에서 자동 실행)
+// 1초 정적 무결성·구문·버전·HTML·에셋·배포 노출·보안 통합 점검기 (외부 의존성 0개)
+// 사용법: npm.cmd run doctor (pretest 및 .githooks/pre-commit에서 자동 실행)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -42,15 +42,34 @@ try {
   fail('bundles', msg || '번들 불일치 → npm run build 필요');
 }
 
-// 2. JS 구문 무결성 검사 (app.js + 선택적 worker.js)
-const appPath = path.join(rootDir, 'app.js');
-if (fs.existsSync(appPath)) {
+// 루트 HTML 파일 목록 수집
+const rootHtmlFiles = fs.readdirSync(rootDir)
+  .filter(f => f.endsWith('.html'))
+  .sort();
+
+// 2. JS 구문 무결성 검사 (각 HTML이 로드하는 로컬 스크립트 + app.js + 선택적 worker.js)
+const checkedScripts = new Set();
+const checkJsSyntax = rel => {
+  if (checkedScripts.has(rel)) return;
+  const full = path.join(rootDir, rel);
+  if (!fs.existsSync(full)) return;
+  checkedScripts.add(rel);
   try {
-    const appCode = fs.readFileSync(appPath, 'utf8');
-    new vm.Script(appCode, { filename: 'app.js' });
-    pass('syntax:app.js', '구문 정상');
+    new vm.Script(fs.readFileSync(full, 'utf8'), { filename: rel });
+    pass(`syntax:${rel}`, '구문 정상');
   } catch (err) {
-    fail('syntax:app.js', err.message);
+    fail(`syntax:${rel}`, err.message);
+  }
+};
+
+if (fs.existsSync(path.join(rootDir, 'app.js'))) checkJsSyntax('app.js');
+for (const htmlFile of rootHtmlFiles) {
+  const html = fs.readFileSync(path.join(rootDir, htmlFile), 'utf8');
+  for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)) {
+    const raw = m[1].trim();
+    if (!raw || /^(?:https?:|data:|\/\/)/i.test(raw)) continue;
+    const rel = raw.split('?')[0].replace(/^\.\//, '').replace(/^\//, '');
+    if (rel.endsWith('.js')) checkJsSyntax(rel);
   }
 }
 
@@ -71,43 +90,70 @@ if (fs.existsSync(workerPath)) {
   }
 }
 
-// 3. 버전 정합성 검사 (package.json, index.html ?v= 2곳, 선택적 sw.js CACHE_NAME)
-const htmlPath = path.join(rootDir, 'index.html');
+// 3. 버전 정합성 검사 (루트 HTML 전체의 styles.css?v= / app.js?v=, 정수·semver 모두 지원, ?v= 미적용 시 WARN)
 const swPath = path.join(rootDir, 'sw.js');
 const SW_CACHE_RE = /const\s+CACHE_NAME\s*=\s*(['"`])([A-Za-z0-9_.-]+-v)(\d+)\1/;
 const SW_VER_RE = /const\s+SHELL_VERSION\s*=\s*(['"`])([^'"`]+)\1/;
 
-if (fs.existsSync(htmlPath)) {
+if (rootHtmlFiles.length > 0 && fs.existsSync(path.join(rootDir, 'package.json'))) {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
-    const html = fs.readFileSync(htmlPath, 'utf8');
     const sw = fs.existsSync(swPath) ? fs.readFileSync(swPath, 'utf8') : '';
-
-    const cssM = [...html.matchAll(/href=["']styles\.css\?v=([^"']+)["']/g)];
-    const jsM = [...html.matchAll(/src=["']app\.js\?v=([^"']+)["']/g)];
     const swM = sw ? sw.match(SW_CACHE_RE) : null;
     const swVerM = sw ? sw.match(SW_VER_RE) : null;
 
-    if (cssM.length !== 1 || jsM.length !== 1) {
-      fail('version', `index.html ?v= 매칭 이상 (css=${cssM.length}, js=${jsM.length})`);
-    } else if (cssM[0][1] !== jsM[0][1]) {
-      fail('version', `index.html 내부 버전 불일치 (css=${cssM[0][1]}, js=${jsM[0][1]})`);
-    } else if (pkg.version !== jsM[0][1]) {
-      fail('version', `package.json(${pkg.version}) ≠ index.html(${jsM[0][1]}) → npm run version:bump -- --sync-pkg 필요`);
-    } else if (sw && !swM) {
-      fail('version', "sw.js CACHE_NAME('<prefix>-vNN') 누락");
-    } else if (swVerM && swVerM[2] !== pkg.version) {
-      fail('version', `sw.js SHELL_VERSION(${swVerM[2]}) ≠ package.json(${pkg.version})`);
+    const foundVersions = new Map(); // version -> [tag...]
+    let unversionedCoreRefs = 0;
+
+    for (const htmlFile of rootHtmlFiles) {
+      const html = fs.readFileSync(path.join(rootDir, htmlFile), 'utf8');
+      for (const m of html.matchAll(/href=["'](?:\.\/)?styles\.css(?:\?v=([^"']+))?["']/g)) {
+        if (m[1]) {
+          if (!foundVersions.has(m[1])) foundVersions.set(m[1], []);
+          foundVersions.get(m[1]).push(`${htmlFile}:styles.css`);
+        } else {
+          unversionedCoreRefs++;
+        }
+      }
+      for (const m of html.matchAll(/src=["'](?:\.\/)?app\.js(?:\?v=([^"']+))?["']/g)) {
+        if (m[1]) {
+          if (!foundVersions.has(m[1])) foundVersions.set(m[1], []);
+          foundVersions.get(m[1]).push(`${htmlFile}:app.js`);
+        } else {
+          unversionedCoreRefs++;
+        }
+      }
+    }
+
+    if (foundVersions.size === 0) {
+      if (unversionedCoreRefs > 0) {
+        warn('version', 'HTML에 ?v= 캐시 버스터가 없습니다 → npm.cmd run version:bump -- --init 권장');
+      } else {
+        pass('version', `v${pkg.version}`);
+      }
+    } else if (foundVersions.size > 1) {
+      const detail = [...foundVersions.entries()].map(([v, refs]) => `${v}(${refs.join(',')})`).join(' ≠ ');
+      fail('version', `HTML 내 버전 불일치: ${detail} → npm.cmd run version:bump -- --patch 로 통일 필요`);
     } else {
-      const swInfo = swM ? ` / ${swM[2]}${swM[3]}` : '';
-      pass('version', `v${pkg.version}${swInfo}`);
+      const [onlyVer] = foundVersions.keys();
+      const isIntVer = /^\d+$/.test(onlyVer);
+      if (!isIntVer && pkg.version !== onlyVer) {
+        fail('version', `package.json(${pkg.version}) ≠ HTML(${onlyVer}) → npm.cmd run version:bump -- --sync-pkg 필요`);
+      } else if (sw && !swM) {
+        fail('version', "sw.js CACHE_NAME('<prefix>-vNN') 누락");
+      } else if (swVerM && !isIntVer && swVerM[2] !== pkg.version) {
+        fail('version', `sw.js SHELL_VERSION(${swVerM[2]}) ≠ package.json(${pkg.version})`);
+      } else {
+        const swInfo = swM ? ` / ${swM[2]}${swM[3]}` : '';
+        pass('version', `${isIntVer ? `v${onlyVer}` : `v${pkg.version}`}${swInfo}`);
+      }
     }
   } catch (err) {
     fail('version', err.message);
   }
 }
 
-// 4. 선택적 서비스 워커(sw.js) 필수 에셋 실존 여부 검증 (단일/큰따옴표/백틱 모두 지원)
+// 4. 선택적 서비스 워커(sw.js) 필수 에셋 실존 여부 검증
 if (fs.existsSync(swPath)) {
   try {
     const sw = fs.readFileSync(swPath, 'utf8');
@@ -131,72 +177,130 @@ if (fs.existsSync(swPath)) {
   }
 }
 
-// 5. HTML 로컬 참조 파일 실존 및 인라인 on* 핸들러 전역 함수 정의 검증
-if (fs.existsSync(htmlPath)) {
+// 5. 루트 HTML 전체: 로컬 참조 파일 실존 및 인라인 on* 핸들러 전역 함수 정의 검증
+if (rootHtmlFiles.length > 0) {
   try {
-    const html = fs.readFileSync(htmlPath, 'utf8');
-    const missingRefs = [];
-    for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)) {
-      const raw = m[1].trim();
-      if (!raw || /^(?:https?:|data:|mailto:|tel:|#|\/\/)/i.test(raw)) continue;
-      const rel = raw.split('?')[0].replace(/^\.\//, '').replace(/^\//, '');
-      if (rel && !fs.existsSync(path.join(rootDir, rel))) {
-        missingRefs.push(rel);
-      }
-    }
-
-    const globalFns = new Set();
-    if (fs.existsSync(appPath)) {
-      const appCode = fs.readFileSync(appPath, 'utf8');
-      for (const w of scanWindowExports(appCode)) globalFns.add(w);
-      // IIFE로 감싸진 번들은 window.X 노출만 전역으로 인정하고, 비-IIFE 번들은 최상위(들여쓰기 0) 선언도 인정
-      if (!isWrappedInIIFE(appCode)) {
-        for (const fn of scanFunctions(appCode)) {
-          if (fn.indent === 0) globalFns.add(fn.name);
-        }
-      }
-    }
-    // 인라인 <script>는 최소 들여쓰기를 최상위로 간주
-    for (const m of html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
-      const inlineCode = m[1];
-      for (const w of scanWindowExports(inlineCode)) globalFns.add(w);
-      if (!isWrappedInIIFE(inlineCode)) {
-        const fns = scanFunctions(inlineCode);
-        const minIndent = fns.reduce((min, f) => Math.min(min, f.indent), Infinity);
-        for (const fn of fns) {
-          if (fn.indent === minIndent) globalFns.add(fn.name);
-        }
-      }
-    }
-
     const BUILTIN_CALLS = new Set([
       'event', 'this', 'if', 'for', 'while', 'return', 'switch', 'typeof', 'void',
       'String', 'Number', 'Boolean', 'Array', 'Object', 'Math', 'Date', 'JSON',
       'alert', 'confirm', 'prompt', 'setTimeout', 'clearTimeout', 'history', 'location', 'window', 'document'
     ]);
+    const missingRefs = [];
     const missingHandlers = new Set();
-    for (const m of html.matchAll(/\son(?:click|change|input|keydown|keyup|submit|dblclick)=["']([^"']+)["']/gi)) {
-      for (const cm of m[1].matchAll(/(?:^|[^\w.])([A-Za-z_$][\w$]*)\s*\(/g)) {
-        const fnName = cm[1];
-        if (!BUILTIN_CALLS.has(fnName) && !globalFns.has(fnName)) {
-          missingHandlers.add(fnName);
+
+    const collectGlobalsFromScript = code => {
+      const names = new Set();
+      for (const w of scanWindowExports(code)) names.add(w);
+      if (!isWrappedInIIFE(code)) {
+        for (const fn of scanFunctions(code)) {
+          if (fn.indent === 0) names.add(fn.name);
+        }
+        // 최상위 const/let/var 인스턴스(예: const app = new App())는 객체 호출(app.foo())이므로 별도 처리됨
+      }
+      return names;
+    };
+
+    for (const htmlFile of rootHtmlFiles) {
+      const html = fs.readFileSync(path.join(rootDir, htmlFile), 'utf8');
+      const pageScripts = [];
+
+      for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)) {
+        const raw = m[1].trim();
+        if (!raw || /^(?:https?:|data:|mailto:|tel:|#|\/\/)/i.test(raw)) continue;
+        const rel = raw.split('?')[0].replace(/^\.\//, '').replace(/^\//, '');
+        if (!rel) continue;
+        const full = path.join(rootDir, rel);
+        if (!fs.existsSync(full)) {
+          missingRefs.push(`${htmlFile}:${rel}`);
+        } else if (rel.endsWith('.js')) {
+          pageScripts.push(full);
+        }
+      }
+
+      const globalFns = new Set();
+      for (const sp of pageScripts) {
+        for (const n of collectGlobalsFromScript(fs.readFileSync(sp, 'utf8'))) globalFns.add(n);
+      }
+      for (const m of html.matchAll(/<script\b(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)) {
+        const inlineCode = m[1];
+        for (const w of scanWindowExports(inlineCode)) globalFns.add(w);
+        if (!isWrappedInIIFE(inlineCode)) {
+          const fns = scanFunctions(inlineCode);
+          const minIndent = fns.reduce((min, f) => Math.min(min, f.indent), Infinity);
+          for (const fn of fns) {
+            if (fn.indent === minIndent) globalFns.add(fn.name);
+          }
+        }
+      }
+
+      for (const m of html.matchAll(/\son(?:click|change|input|keydown|keyup|submit|dblclick)=["']([^"']+)["']/gi)) {
+        for (const cm of m[1].matchAll(/(?:^|[^\w.])([A-Za-z_$][\w$]*)\s*\(/g)) {
+          const fnName = cm[1];
+          if (!BUILTIN_CALLS.has(fnName) && !globalFns.has(fnName)) {
+            missingHandlers.add(`${htmlFile}:${fnName}`);
+          }
         }
       }
     }
 
     if (missingRefs.length) {
-      fail('html:refs', `index.html에서 존재하지 않는 로컬 파일 참조: ${missingRefs.join(', ')}`);
+      fail('html:refs', `존재하지 않는 로컬 파일 참조: ${missingRefs.join(', ')}`);
     } else if (missingHandlers.size) {
-      fail('html:handlers', `index.html 인라인 이벤트에서 미정의(또는 IIFE 비노출) 함수 호출: ${[...missingHandlers].join(', ')}`);
+      fail('html:handlers', `인라인 이벤트 미정의(또는 IIFE 비노출) 함수 호출: ${[...missingHandlers].join(', ')}`);
     } else {
-      pass('html', '로컬 참조 파일 및 인라인 핸들러 정상');
+      pass('html', `${rootHtmlFiles.length}개 HTML 로컬 참조 및 인라인 핸들러 정상`);
     }
   } catch (err) {
     fail('html', err.message);
   }
 }
 
-// 6. 프론트엔드 시크릿 하드코딩 스캔 (루트 *.html, src/app/*.js, js/**/*.js, sw.js)
+// 6. Cloudflare Workers 정적 배포 노출 검사 (wrangler.jsonc assets.directory === '.')
+const wranglerPath = path.join(rootDir, 'wrangler.jsonc');
+if (fs.existsSync(wranglerPath)) {
+  try {
+    const wRaw = fs.readFileSync(wranglerPath, 'utf8');
+    const dirM = wRaw.match(/"assets"\s*:\s*\{[\s\S]*?"directory"\s*:\s*"([^"]+)"/);
+    if (dirM && (dirM[1] === '.' || dirM[1] === './')) {
+      const aiPath = path.join(rootDir, '.assetsignore');
+      const aiLines = fs.existsSync(aiPath)
+        ? fs.readFileSync(aiPath, 'utf8').split(/\r?\n/).map(l => l.trim().replace(/\/$/, ''))
+        : [];
+      const aiSet = new Set(aiLines);
+      const required = ['src', 'scripts', 'tests', 'docs', 'package.json', '.githooks', '*.md'];
+      if (fs.existsSync(workerPath)) required.push('worker.js');
+      const missing = required.filter(item => !aiSet.has(item));
+      if (missing.length) {
+        fail('assetsignore', `정적 배포('.') 노출 위험 — .assetsignore 누락 항목: ${missing.join(', ')}`);
+      } else {
+        pass('assetsignore', 'Cloudflare 정적 배포 제외 규칙 정상');
+      }
+    }
+  } catch (err) {
+    fail('assetsignore', err.message);
+  }
+}
+
+// 7. Google Apps Script (.clasp.json rootDir === '.') 화이트리스트 검사
+const claspPath = path.join(rootDir, '.clasp.json');
+if (fs.existsSync(claspPath)) {
+  try {
+    const clasp = JSON.parse(fs.readFileSync(claspPath, 'utf8'));
+    if (!clasp.rootDir || clasp.rootDir === '.' || clasp.rootDir === './') {
+      const ciPath = path.join(rootDir, '.claspignore');
+      const ciText = fs.existsSync(ciPath) ? fs.readFileSync(ciPath, 'utf8') : '';
+      if (!/^\*\*\/\*\*$/m.test(ciText)) {
+        fail('claspignore', '.clasp.json rootDir가 "."이지만 .claspignore에 전체 제외(**/**) 화이트리스트가 없습니다.');
+      } else {
+        pass('claspignore', 'GAS 화이트리스트 업로드 규칙 정상');
+      }
+    }
+  } catch (err) {
+    fail('claspignore', err.message);
+  }
+}
+
+// 8. 시크릿 하드코딩 스캔 (프론트엔드 + 서버/GAS 코드 전체)
 try {
   const secretPatterns = [
     { name: 'Google API Key', re: /\bAIzaSy[A-Za-z0-9_-]{20,}\b/ },
@@ -210,19 +314,22 @@ try {
 
   const scanFiles = [];
   for (const f of fs.readdirSync(rootDir)) {
-    if (f.endsWith('.html') || f === 'sw.js') scanFiles.push(path.join(rootDir, f));
+    if (f.endsWith('.html') || f === 'sw.js' || f === 'worker.js' || f === 'Code.gs' || f === 'apps_script.js') {
+      scanFiles.push(path.join(rootDir, f));
+    }
   }
-  const walkJs = dir => {
+  const walkCode = dir => {
     if (!fs.existsSync(dir)) return;
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name.startsWith('.')) continue;
+      if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) walkJs(full);
-      else if (entry.name.endsWith('.js') || entry.name.endsWith('.mjs')) scanFiles.push(full);
+      if (entry.isDirectory()) walkCode(full);
+      else if (/\.(?:js|mjs|ts|tsx|gs)$/.test(entry.name)) scanFiles.push(full);
     }
   };
-  walkJs(path.join(rootDir, 'src/app'));
-  walkJs(path.join(rootDir, 'js'));
+  for (const dir of ['src/app', 'js', 'worker', 'gas']) {
+    walkCode(path.join(rootDir, dir));
+  }
 
   const hits = [];
   for (const fp of scanFiles) {
@@ -234,9 +341,9 @@ try {
     }
   }
   if (hits.length) {
-    fail('secrets', `프론트엔드 민감 키 의심 패턴 발견: ${hits.join(', ')}`);
+    fail('secrets', `민감 키 의심 패턴 발견: ${hits.join(', ')}`);
   } else {
-    pass('secrets', '프론트엔드 시크릿 하드코딩 없음');
+    pass('secrets', '시크릿 하드코딩 없음');
   }
 } catch (err) {
   fail('secrets', err.message);

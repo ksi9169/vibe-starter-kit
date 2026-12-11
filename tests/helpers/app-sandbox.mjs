@@ -1,4 +1,4 @@
-// 범용 app.js 샌드박스 로더 — IIFE 내부 함수를 보일러플레이트 없이 단위 테스트에 노출
+// 범용 app.js 샌드박스 로더 — IIFE·비-IIFE(전역 함수/클래스) 모두 단위 테스트에 노출
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -66,26 +66,29 @@ export function makeMemoryStorage() {
 }
 
 /**
- * app.js를 Node vm 샌드박스에서 로드하고 지정된 내부 심볼을 반환한다.
- * IIFE 마지막 `})();` 직전에 훅을 주입하므로 특정 부팅 코드 문자열에 의존하지 않는다.
- * @param {string[]} hookNames 노출할 내부 함수/식별자 이름 목록
- * @param {{ fetch?: Function, extraSnippet?: string }} [options]
+ * app.js를 Node vm 샌드박스에서 로드하고 지정된 심볼을 반환한다.
+ * - IIFE로 끝나면 `})();` 직전에 훅을 주입
+ * - 비-IIFE(전역 함수/const/class)면 파일 맨 끝에 훅을 추가
+ * @param {string[]} hookNames 노출할 함수/식별자 이름 목록
+ * @param {{ fetch?: Function, extraSnippet?: string, preload?: string[], entry?: string }} [options]
  */
 export function loadAppHooks(hookNames = [], options = {}) {
-  let appCode = fs.readFileSync(path.join(rootDir, 'app.js'), 'utf8');
-  const closeMatch = appCode.match(/\}\s*\)\s*\(\s*\)\s*;?\s*$/);
-  if (!closeMatch) {
-    throw new Error('app.js 끝에서 IIFE 종료 패턴 })(); 를 찾지 못했습니다.');
-  }
-
+  const entryRel = options.entry || 'app.js';
+  let appCode = fs.readFileSync(path.join(rootDir, entryRel), 'utf8');
   const hookSnippet = `
   globalThis.__appTestHooks = {
     ${hookNames.join(',\n    ')}
   };
   ${options.extraSnippet || ''}
 `;
-  const cut = closeMatch.index;
-  appCode = appCode.slice(0, cut) + hookSnippet + appCode.slice(cut);
+
+  const closeMatch = appCode.match(/\}\s*\)\s*\(\s*\)\s*;?\s*$/);
+  if (closeMatch) {
+    const cut = closeMatch.index;
+    appCode = appCode.slice(0, cut) + hookSnippet + appCode.slice(cut);
+  } else {
+    appCode = appCode + '\n' + hookSnippet;
+  }
 
   const localStorage = makeMemoryStorage();
   const sessionStorage = makeMemoryStorage();
@@ -154,7 +157,11 @@ export function loadAppHooks(hookNames = [], options = {}) {
   sandbox.globalThis = sandbox;
 
   vm.createContext(sandbox);
-  vm.runInContext(appCode, sandbox, { filename: 'app.js' });
+  for (const preRel of options.preload || []) {
+    const preCode = fs.readFileSync(path.join(rootDir, preRel), 'utf8');
+    vm.runInContext(preCode, sandbox, { filename: preRel });
+  }
+  vm.runInContext(appCode, sandbox, { filename: entryRel });
 
   return {
     hooks: sandbox.__appTestHooks,

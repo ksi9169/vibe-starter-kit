@@ -9,11 +9,14 @@
 | 경로 | 역할 |
 |---|---|
 | `scripts/build-bundles.mjs` | `src/app/NNN-*.js` → `app.js`, `src/styles/NNN-*.css` → `styles.css` 자동 결합 |
+| `scripts/split-sources.mjs` | 기존 대용량 `app.js`/`styles.css` 결정론적 분할기 (`--suggest`, `--plan`, `--check-bundle`, 바이트 동일·경계 컴파일 검증) |
 | `scripts/locate-line.mjs` | 번들 줄 번호(`app.js:N:C`, URL+쿼리 포함) ↔ 원본 조각 양방향 역추적 |
 | `scripts/find-fn.mjs` | 함수 선언·화살표 함수 키워드 검색 (파일·줄 범위·길이 즉시 출력) |
 | `scripts/gen-codemap.mjs` | `docs/CODEMAP.md` 경량 코드 위치 지도 자동 생성 (`npm run build` 연동) |
-| `scripts/doctor.mjs` | 1초 정적 점검 (번들 동기화·JS/Worker 구문·버전·HTML 참조/핸들러·에셋·시크릿 스캔) |
-| `scripts/bump-version.mjs` | `package.json` · `index.html ?v=` · `sw.js` · `build.gradle` 버전 일괄 갱신 |
+| `scripts/doctor.mjs` | 1초 정적 점검 (번들·구문·다중 HTML/정수 버전·인라인 핸들러·`.assetsignore` 노출·`.claspignore`·전 구간 시크릿) |
+| `scripts/bump-version.mjs` | `package.json` · 루트 HTML `?v=` 전체(`--init`·정수/semver) · `sw.js` · `build.gradle` 일괄 갱신 |
+| `variants/vite-ts/` | Vite/React/TS 프로젝트용 검증된 선별 적용 세트 (`doctor`, `find-fn`, `codemap`, `pre-commit` 등) |
+| `skills/apply-starter-kit/` | 어느 프로젝트에서든 계획 우선(Plan-First)으로 적용하는 Antigravity 전역 스킬 원본 |
 | `scripts/install-hooks.mjs` | `.githooks/pre-commit` 활성화 및 실행 권한(`+x`) 보정 |
 | `scripts/init-project.mjs` | 새 프로젝트 영문명·표시 이름·설정 파일 일괄 초기화 |
 | `scripts/gen-brand-assets.ps1` | `.NET System.Drawing` 기반 `og-card.png`(1200×630) 및 앱 아이콘 3종 자동 생성 |
@@ -61,6 +64,11 @@ npm.cmd run version:status               # 현재 버전 정합성 확인
 npm.cmd run version:bump -- --patch      # 패치 버전 +1 일괄 갱신 (sw.js 캐시 포함)
 npm.cmd run version:bump -- --patch --dry-run  # 수정 없이 미리보기
 npm.cmd run hooks:install                # 새 PC에서 pre-commit 가드 활성화
+```
+
+## 다른 PC에 `apply-starter-kit` 전역 스킬 설치 (한 줄)
+```powershell
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\skills\apply-starter-kit" | Out-Null; Copy-Item "skills\apply-starter-kit\SKILL.md" "$env:USERPROFILE\.gemini\config\skills\apply-starter-kit\SKILL.md" -Force
 ```
 
 ## Cloudflare Workers + Supabase 변형 안내

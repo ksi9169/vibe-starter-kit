@@ -1,0 +1,19 @@
+#!/bin/sh
+# pre-commit 가드: 정적 보안·에셋 점검 + TypeScript 타입 체크
+node scripts/doctor.mjs
+status=$?
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "[pre-commit] doctor 점검 실패로 커밋이 차단되었습니다."
+  exit $status
+fi
+
+if [ -f "node_modules/typescript/bin/tsc" ]; then
+  node node_modules/typescript/bin/tsc -b
+  tsc_status=$?
+  if [ $tsc_status -ne 0 ]; then
+    echo ""
+    echo "[pre-commit] TypeScript 타입 오류로 커밋이 차단되었습니다."
+    exit $tsc_status
+  fi
+fi
