@@ -1,0 +1,23 @@
+{
+  "name": "vibe-starter-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-dependency modular web app starter kit",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build-bundles.mjs && node scripts/gen-codemap.mjs",
+    "check": "node scripts/build-bundles.mjs --check",
+    "doctor": "node scripts/doctor.mjs",
+    "locate": "node scripts/locate-line.mjs",
+    "find": "node scripts/find-fn.mjs",
+    "codemap": "node scripts/gen-codemap.mjs",
+    "init": "node scripts/init-project.mjs",
+    "pretest": "node scripts/doctor.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "version:status": "node scripts/bump-version.mjs --status",
+    "version:bump": "node scripts/bump-version.mjs",
+    "hooks:install": "node scripts/install-hooks.mjs"
+  }
+}

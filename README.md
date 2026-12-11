@@ -1,0 +1,68 @@
+# Vibe Starter Kit (무의존 모듈형 웹앱 스타터 키트)
+
+킵타임(KEEPTIME)과 출결시스템에서 검증된 **외부 패키지 0개** 기반 코드 분할·정적 점검·버전 관리·커밋 가드·전역 규칙 기본값 세트입니다.
+
+> **요구 환경**: Node.js `>= 22` (Windows PowerShell 실행 정책 환경에서는 `npm` 대신 `npm.cmd` 사용)
+
+## 포함 구성
+
+| 경로 | 역할 |
+|---|---|
+| `scripts/build-bundles.mjs` | `src/app/NNN-*.js` → `app.js`, `src/styles/NNN-*.css` → `styles.css` 자동 결합 |
+| `scripts/locate-line.mjs` | 번들 줄 번호(`app.js:N:C`, URL+쿼리 포함) ↔ 원본 조각 양방향 역추적 |
+| `scripts/find-fn.mjs` | 함수 선언·화살표 함수 키워드 검색 (파일·줄 범위·길이 즉시 출력) |
+| `scripts/gen-codemap.mjs` | `docs/CODEMAP.md` 경량 코드 위치 지도 자동 생성 (`npm run build` 연동) |
+| `scripts/doctor.mjs` | 1초 정적 점검 (번들 동기화·JS/Worker 구문·버전·HTML 참조/핸들러·에셋·시크릿 스캔) |
+| `scripts/bump-version.mjs` | `package.json` · `index.html ?v=` · `sw.js` · `build.gradle` 버전 일괄 갱신 |
+| `scripts/install-hooks.mjs` | `.githooks/pre-commit` 활성화 및 실행 권한(`+x`) 보정 |
+| `scripts/init-project.mjs` | 새 프로젝트 영문명·표시 이름·설정 파일 일괄 초기화 |
+| `scripts/gen-brand-assets.ps1` | `.NET System.Drawing` 기반 `og-card.png`(1200×630) 및 앱 아이콘 3종 자동 생성 |
+| `.githooks/pre-commit` | 커밋 직전 `doctor.mjs` + 번들 스테이징 누락 자동 차단 가드 |
+| `_headers` | Cloudflare 기본 보안 HTTP 헤더 (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`) |
+| `src/app/010-utils.js` | 공용 `maskPersonalInfo` · `fetchWithRetry` 유틸 |
+| `tests/helpers/app-sandbox.mjs` | IIFE 내부 함수를 단위 테스트로 노출하는 Node `vm` 샌드박스 로더 |
+| `tests/tooling/kit-scripts.test.mjs` | 스타터 키트 스크립트 회귀 테스트 |
+
+## 새 프로젝트 시작 방법
+
+### 1. 템플릿으로 저장소 생성 (추천)
+```powershell
+gh repo create ksi9169/<영문-프로젝트명> --public --template ksi9169/vibe-starter-kit --clone
+cd <영문-프로젝트명>
+```
+
+### 2. 프로젝트 이름 초기화 및 브랜드 에셋 생성
+```powershell
+npm.cmd run init -- <영문-프로젝트명> "<표시 이름>"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\gen-brand-assets.ps1 -Title "<표시 이름>" -Subtitle "<한 줄 설명>"
+npm.cmd run hooks:install
+npm.cmd run build
+npm.cmd test
+```
+
+### 3. 비공개 내부망 앱이라면
+`_headers`의 `/*` 블록 아래에 다음 줄을 추가해 검색엔진 색인을 차단하세요:
+```
+  X-Robots-Tag: noindex, nofollow
+```
+
+## 주요 명령어 (PowerShell 기준)
+
+```powershell
+npm.cmd run build                        # src/ → app.js, styles.css 생성 + CODEMAP.md 갱신
+npm.cmd run check                        # 번들 동기화 여부만 확인
+npm.cmd run doctor                       # 1초 정적 무결성 점검
+npm.cmd test                             # doctor + tests/**/*.test.mjs 실행
+npm.cmd run locate -- app.js:120:15      # 브라우저 스택 형식 그대로 원본 조각·줄 역추적
+npm.cmd run locate -- css 80             # styles.css:80 → 원본 CSS 조각 확인
+npm.cmd run find -- mask                 # 함수명 키워드로 파일·줄 범위·길이 즉시 검색
+npm.cmd run codemap                      # docs/CODEMAP.md 수동 갱신
+npm.cmd run version:status               # 현재 버전 정합성 확인
+npm.cmd run version:bump -- --patch      # 패치 버전 +1 일괄 갱신 (sw.js 캐시 포함)
+npm.cmd run version:bump -- --patch --dry-run  # 수정 없이 미리보기
+npm.cmd run hooks:install                # 새 PC에서 pre-commit 가드 활성화
+```
+
+## Cloudflare Workers + Supabase 변형 안내
+기본 `wrangler.jsonc`는 정적 웹 프로젝트용(`"assets": { "directory": "." }`)입니다.
+`worker.js`와 Cron Keep-Alive가 필요하면 `wrangler.jsonc`에 `"main": "worker.js"`, `"assets": { "directory": ".", "binding": "ASSETS" }`, `"triggers": { "crons": ["0 0 */3 * *"] }`를 추가하세요.
