@@ -15,7 +15,7 @@
 | `scripts/gen-codemap.mjs` | `docs/CODEMAP.md` 경량 코드 위치 지도 자동 생성 (`npm run build` 연동) |
 | `scripts/doctor.mjs` | 1초 정적 점검 (번들·구문·다중 HTML/정수 버전·인라인 핸들러·`.assetsignore` 노출·`.claspignore`·전 구간 시크릿) |
 | `scripts/bump-version.mjs` | `package.json` · 루트 HTML `?v=` 전체(`--init`·정수/semver) · `sw.js` · `build.gradle` 일괄 갱신 |
-| `variants/vite-ts/` | Vite/React/TS 프로젝트용 검증된 선별 적용 세트 (`doctor`, `find-fn`, `codemap`, `pre-commit` 등) |
+| `variants/vite-ts/` | Vite/React/TS 프로젝트용 선별 적용 세트 (`doctor`, `find-fn`, `codemap`, `pre-commit`, `src/lib/modalNav.ts`) |
 | `skills/apply-starter-kit/` | 어느 프로젝트에서든 계획 우선(Plan-First)으로 적용하는 Antigravity 전역 스킬 원본 |
 | `scripts/install-hooks.mjs` | `.githooks/pre-commit` 활성화 및 실행 권한(`+x`) 보정 |
 | `scripts/init-project.mjs` | 새 프로젝트 영문명·표시 이름·설정 파일 일괄 초기화 |
@@ -23,6 +23,7 @@
 | `.githooks/pre-commit` | 커밋 직전 `doctor.mjs` + 번들 스테이징 누락 자동 차단 가드 |
 | `_headers` | Cloudflare 기본 보안 HTTP 헤더 (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`) |
 | `src/app/010-utils.js` | 공용 `maskPersonalInfo` · `fetchWithRetry` 유틸 |
+| `src/app/015-modal-nav.js` | 시스템 뒤로가기(`BackNav`) · 모달 드래그 오닫힘 방지(`bindBackdropClose`) |
 | `tests/helpers/app-sandbox.mjs` | IIFE 내부 함수를 단위 테스트로 노출하는 Node `vm` 샌드박스 로더 |
 | `tests/tooling/kit-scripts.test.mjs` | 스타터 키트 스크립트 회귀 테스트 |
 

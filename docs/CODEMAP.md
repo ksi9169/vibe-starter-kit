@@ -8,6 +8,7 @@
 |---|---:|---|---|
 | `src/app/000-header.js` | 8L | IIFE 시작·상수·상태 선언 | - |
 | `src/app/010-utils.js` | 35L | 공용 보안 마스킹(maskPersonalInfo) 및 지수 백오프 재시도(fetchWithRetry) | `maskPersonalInfo`, `fetchWithRetry` |
+| `src/app/015-modal-nav.js` | 174L | 시스템 뒤로가기(BackNav) 및 모달 드래그 오닫힘 방지(bindBackdropClose) | `safePushState`, `safeHistoryBack`, `armExitGuardOnce`, `handleBack`, `onPopState`, `ensureListening`, `pushEntry`, `popEntry` 외 6개 |
 | `src/app/990-boot.js` | 17L | 초기 부팅 및 DOMContentLoaded 바인딩 | `boot` |
 ## CSS 모듈 (캐스케이드 순서)
 
