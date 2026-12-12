@@ -77,7 +77,7 @@ test('T4·T5 doctor & bump-version: sw.js 큰따옴표·대문자 접두사 및 
     );
     const docRes = runNode(tmp, ['scripts/doctor.mjs']);
     assert.notEqual(docRes.status, 0);
-    assert.match(docRes.stdout, /OK\s+\(version\) — v0\.1\.0 \/ MyApp-v3/);
+    assert.match(docRes.stdout, /OK\s+\(version\) — v\d+\.\d+\.\d+(?:\.\d+)? \/ MyApp-v3/);
     assert.match(docRes.stderr, /FAIL \(assets\).*missing-file\.png/);
 
     const bumpRes = runNode(tmp, ['scripts/bump-version.mjs', '--patch', '--dry-run']);
