@@ -16,7 +16,10 @@
 | `scripts/doctor.mjs` | 1초 정적 점검 (번들·구문·다중 HTML/정수 버전·인라인 핸들러·`.assetsignore` 노출·`.claspignore`·전 구간 시크릿) |
 | `scripts/bump-version.mjs` | `package.json` · 루트 HTML `?v=` 전체(`--init`·정수/semver) · `sw.js` · `build.gradle` 일괄 갱신 |
 | `variants/vite-ts/` | Vite/React/TS 프로젝트용 선별 적용 세트 (`doctor`, `find-fn`, `codemap`, `pre-commit`, `src/lib/modalNav.ts`) |
-| `skills/apply-starter-kit/` | 어느 프로젝트에서든 계획 우선(Plan-First)으로 적용하는 Antigravity 전역 스킬 원본 |
+| `templates/vite-react-hono-d1/` | 유형 B 새 웹앱 최소 실행 템플릿 (React 19 + Vite 8 + Tailwind v4 + Hono + Cloudflare Workers + D1) |
+| `scripts/new-app.mjs` | 새 프로젝트 결정론적 생성기 (`--type a` 바닐라 / `--type b` React+Hono+D1, `--dry-run` 지원) |
+| `skills/apply-starter-kit/` | 기존 프로젝트에 계획 우선(Plan-First)으로 적용하는 Antigravity 전역 스킬 원본 |
+| `skills/new-web-app/` | 새 웹앱 시작(질문→참고 검증→계획 승인→스캐폴딩→첫 화면 검증) Antigravity 전역 스킬 원본 |
 | `scripts/install-hooks.mjs` | `.githooks/pre-commit` 활성화 및 실행 권한(`+x`) 보정 |
 | `scripts/init-project.mjs` | 새 프로젝트 영문명·표시 이름·설정 파일 일괄 초기화 |
 | `scripts/gen-brand-assets.ps1` | `.NET System.Drawing` 기반 `og-card.png`(1200×630) 및 앱 아이콘 3종 자동 생성 |
@@ -29,7 +32,17 @@
 
 ## 새 프로젝트 시작 방법
 
-### 1. 템플릿으로 저장소 생성 (추천)
+### 방법 1. 생성 스크립트(`new-app.mjs`)로 바로 생성 (추천)
+```bash
+# 유형 B (React 19 + Vite 8 + Tailwind v4 + Hono + D1)
+npm run new -- --type b --slug <영문-프로젝트명> --name "<표시 이름>" --desc "<한 줄 설명>" --dest "<부모 폴더>"
+
+# 유형 A (바닐라 무의존 웹앱)
+npm run new -- --type a --slug <영문-프로젝트명> --name "<표시 이름>" --desc "<한 줄 설명>" --dest "<부모 폴더>"
+```
+*(Windows PowerShell에서는 `npm` 대신 `npm.cmd`를 사용하고, `--dry-run`으로 예정 파일 목록을 미리 볼 수 있습니다.)*
+
+### 방법 2. GitHub 템플릿으로 바닐라 저장소 생성
 ```powershell
 gh repo create ksi9169/<영문-프로젝트명> --public --template ksi9169/vibe-starter-kit --clone
 cd <영문-프로젝트명>
@@ -67,9 +80,26 @@ npm.cmd run version:bump -- --patch --dry-run  # 수정 없이 미리보기
 npm.cmd run hooks:install                # 새 PC에서 pre-commit 가드 활성화
 ```
 
-## 다른 PC에 `apply-starter-kit` 전역 스킬 설치 (한 줄)
+## 다른 PC에 전역 스킬 설치 (한 줄)
+
+### `apply-starter-kit` (기존 프로젝트 적용용)
+- **Windows PowerShell**:
 ```powershell
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.gemini\config\skills\apply-starter-kit" | Out-Null; Copy-Item "skills\apply-starter-kit\SKILL.md" "$env:USERPROFILE\.gemini\config\skills\apply-starter-kit\SKILL.md" -Force
+```
+- **macOS / Linux**:
+```bash
+mkdir -p ~/.gemini/config/skills/apply-starter-kit && cp skills/apply-starter-kit/SKILL.md ~/.gemini/config/skills/apply-starter-kit/SKILL.md
+```
+
+### `new-web-app` (새 웹앱 시작용)
+- **Windows PowerShell**:
+```powershell
+Copy-Item -Recurse -Force "skills\new-web-app" "$env:USERPROFILE\.gemini\config\skills\"
+```
+- **macOS / Linux**:
+```bash
+mkdir -p ~/.gemini/config/skills && rm -rf ~/.gemini/config/skills/new-web-app && cp -R skills/new-web-app ~/.gemini/config/skills/new-web-app
 ```
 
 ## Cloudflare Workers + Supabase 변형 안내
