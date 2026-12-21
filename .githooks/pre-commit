@@ -1,6 +1,7 @@
 #!/bin/sh
 # pre-commit 가드: 번들 동기화, 구문, 버전, HTML, 시크릿, 스테이징 누락을 1초 내 검증
-node scripts/doctor.mjs
+NODE_BIN=$(command -v node || echo /opt/homebrew/bin/node)
+"$NODE_BIN" scripts/doctor.mjs
 status=$?
 if [ $status -ne 0 ]; then
   echo ""

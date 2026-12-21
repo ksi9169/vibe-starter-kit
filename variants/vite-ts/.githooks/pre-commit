@@ -1,6 +1,7 @@
 #!/bin/sh
 # pre-commit 가드: 정적 보안·에셋 점검 + TypeScript 타입 체크
-node scripts/doctor.mjs
+NODE_BIN=$(command -v node || echo /opt/homebrew/bin/node)
+"$NODE_BIN" scripts/doctor.mjs
 status=$?
 if [ $status -ne 0 ]; then
   echo ""
@@ -9,7 +10,7 @@ if [ $status -ne 0 ]; then
 fi
 
 if [ -f "node_modules/typescript/bin/tsc" ]; then
-  node node_modules/typescript/bin/tsc -b
+  "$NODE_BIN" node_modules/typescript/bin/tsc -b
   tsc_status=$?
   if [ $tsc_status -ne 0 ]; then
     echo ""

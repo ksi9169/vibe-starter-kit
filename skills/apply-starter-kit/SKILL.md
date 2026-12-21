@@ -16,7 +16,8 @@ description: >-
 사용자가 **"스타터키트 적용해줘"**, **"코드 분할해줘"**, **"doctor / pre-commit 붙여줘"**라고 요청해도 **절대 대상 프로젝트의 파일을 바로 수정·분할·커밋하지 않고**, 먼저 읽기 전용 진단과 맞춤 적용 계획서를 작성해 승인을 받은 뒤에만 실행합니다.
 
 - **기준 템플릿 저장소**: `https://github.com/ksi9169/vibe-starter-kit`
-  - 로컬 우선 경로: `C:\Users\삼성\Documents\바이브 코딩\스타터키트`
+  - 로컬 우선 경로 (Windows): `C:\Users\삼성\Documents\바이브 코딩\스타터키트`
+  - 로컬 우선 경로 (macOS): `/Users/h1s/vibe-coding/00. 공통·환경설정/vibe-starter-kit`
   - 로컬에 없으면 임시 폴더에 `git clone --depth 1 https://github.com/ksi9169/vibe-starter-kit`로 받아 사용합니다.
 - **Windows PowerShell 규칙**: `.ps1` 래퍼 차단 방지를 위해 항상 `npm.cmd`, `npx.cmd`를 사용합니다.
 

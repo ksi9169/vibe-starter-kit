@@ -264,7 +264,7 @@ if (fs.existsSync(wranglerPath)) {
     if (dirM && (dirM[1] === '.' || dirM[1] === './')) {
       const aiPath = path.join(rootDir, '.assetsignore');
       const aiLines = fs.existsSync(aiPath)
-        ? fs.readFileSync(aiPath, 'utf8').split(/\r?\n/).map(l => l.trim().replace(/\/$/, ''))
+        ? fs.readFileSync(aiPath, 'utf8').split(/\r?\n/).map(l => l.trim().replace(/^\/|\/$/g, ''))
         : [];
       const aiSet = new Set(aiLines);
       const required = ['src', 'scripts', 'tests', 'docs', 'package.json', '.githooks', '*.md'];
