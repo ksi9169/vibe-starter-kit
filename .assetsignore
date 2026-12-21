@@ -17,6 +17,7 @@ src
 docs
 tests
 variants
+templates
 skills
 supabase
 package.json
