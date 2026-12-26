@@ -187,6 +187,7 @@ if (rootHtmlFiles.length > 0) {
     ]);
     const missingRefs = [];
     const missingHandlers = new Set();
+    const duplicateIds = [];
 
     const collectGlobalsFromScript = code => {
       const names = new Set();
@@ -203,6 +204,22 @@ if (rootHtmlFiles.length > 0) {
     for (const htmlFile of rootHtmlFiles) {
       const html = fs.readFileSync(path.join(rootDir, htmlFile), 'utf8');
       const pageScripts = [];
+
+      // DOM 마크업 중복 id 검출 (주석·script·style·template 내부 문자열 제외)
+      const markupOnly = html
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+      const seenIds = new Set();
+      const dupSet = new Set();
+      for (const m of markupOnly.matchAll(/\bid=["']([^"']+)["']/g)) {
+        const idVal = m[1].trim();
+        if (!idVal) continue;
+        if (seenIds.has(idVal)) dupSet.add(idVal);
+        else seenIds.add(idVal);
+      }
+      if (dupSet.size) {
+        duplicateIds.push(`${htmlFile}(${[...dupSet].join(', ')})`);
+      }
 
       for (const m of html.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)=["']([^"']+)["'][^>]*>/gi)) {
         const raw = m[1].trim();
@@ -245,14 +262,33 @@ if (rootHtmlFiles.length > 0) {
 
     if (missingRefs.length) {
       fail('html:refs', `존재하지 않는 로컬 파일 참조: ${missingRefs.join(', ')}`);
+    } else if (duplicateIds.length) {
+      fail('html:duplicate-id', `중복 DOM id 발견: ${duplicateIds.join('; ')}`);
     } else if (missingHandlers.size) {
       fail('html:handlers', `인라인 이벤트 미정의(또는 IIFE 비노출) 함수 호출: ${[...missingHandlers].join(', ')}`);
     } else {
-      pass('html', `${rootHtmlFiles.length}개 HTML 로컬 참조 및 인라인 핸들러 정상`);
+      pass('html', `${rootHtmlFiles.length}개 HTML 로컬 참조·고유 id 및 인라인 핸들러 정상`);
     }
   } catch (err) {
     fail('html', err.message);
   }
+}
+
+// 5-1. CSS sticky 깨짐 예방 경고 (html/body 최종 overflow-x: hidden 감지)
+const stylesPath = path.join(rootDir, 'styles.css');
+if (fs.existsSync(stylesPath)) {
+  try {
+    const css = fs.readFileSync(stylesPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const htmlBodyOverflowRe = /(?:^|[},])\s*(?:html|body)(?:[\s,]+(?:html|body))*\s*\{([^}]*)\}/gi;
+    let lastOverflowX = '';
+    for (const m of css.matchAll(htmlBodyOverflowRe)) {
+      const ov = m[1].match(/\boverflow-x\s*:\s*([a-z-]+)/i);
+      if (ov) lastOverflowX = ov[1].toLowerCase();
+    }
+    if (lastOverflowX === 'hidden') {
+      warn('css:sticky', 'styles.css html/body에 overflow-x: hidden이 적용되어 position: sticky가 깨질 수 있습니다 → overflow-x: clip 권장');
+    }
+  } catch (_) {}
 }
 
 // 6. Cloudflare Workers 정적 배포 노출 검사 (wrangler.jsonc assets.directory === '.')

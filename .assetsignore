@@ -19,6 +19,7 @@ tests
 variants
 templates
 skills
+modules
 supabase
 package.json
 package-lock.json
