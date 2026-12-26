@@ -3,21 +3,24 @@ name: new-web-app
 description: >-
   Plan-first workflow for starting a brand-new web app from an idea (Korean or English),
   using vibe-starter-kit templates. Runs short intake questions, finds and VERIFIES reference
-  repos (existence, stars, recency, license), writes an implementation plan for approval,
-  then scaffolds deterministically with scripts/new-app.mjs and builds one verified vertical
-  slice. Use when the user says "새 웹앱/새 앱 만들자", "new web app", or wants to start a
-  project from scratch. Not for existing projects (use apply-starter-kit).
+  repos (existence, stars, recency, license), shows refined interactive UI mockup options
+  for user selection before coding, writes an implementation plan for approval, then scaffolds
+  deterministically with scripts/new-app.mjs and builds one verified vertical slice. Use when
+  the user says "새 웹앱/새 앱 만들자", "new web app", or wants to start a project from scratch.
+  Not for existing projects (use apply-starter-kit).
 ---
 
 # New Web App Skill (`vibe-starter-kit` — Plan-First)
 
-새 웹앱을 처음부터 시작할 때 **질문 → 검증된 참고 탐색 → 계획 승인 → 결정론적 스캐폴딩 → 핵심 화면 검증 → 문서 마감** 순서로 진행합니다.
+새 웹앱을 처음부터 시작할 때 **질문 → 검증된 참고·UI 레퍼런스 탐색 → 인터랙티브 UI 시안 확정 → 계획 승인 → 결정론적 스캐폴딩 → 핵심 화면 검증 → 문서 마감** 순서로 진행합니다.
 
 - **기준 키트 저장소**: `https://github.com/ksi9169/vibe-starter-kit`
   - macOS 로컬 경로: `/Users/h1s/vibe-coding/00. 공통·환경설정/vibe-starter-kit`
   - Windows 로컬 경로: `C:\Users\삼성\Documents\바이브 코딩\스타터키트`
 - **역할 경계**: 이 스킬이 새 앱의 질문→계획 단계를 단독 담당합니다. `superpowers:brainstorming`, `writing-plans`, `spec-kit`, `apply-starter-kit`을 중복 실행하지 않습니다. (기존 프로젝트 개선은 `apply-starter-kit` 사용)
-- **Windows PowerShell**: 항상 `npm.cmd`, `npx.cmd` 사용.
+- **OS별 실행 규칙**:
+  - Windows PowerShell: `.ps1` 래퍼 차단 방지를 위해 항상 `npm.cmd`, `npx.cmd` 사용.
+  - macOS: 비대화형 셸에서 Homebrew Node를 찾도록 필요 시 `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"` 선행.
 
 ---
 
@@ -29,10 +32,16 @@ description: >-
 ## Phase 2 — 검증된 참고 샘플 탐색 (파일 수정 0건)
 
 1. 먼저 [references/reference-catalog.md](./references/reference-catalog.md)에서 도메인·UX 샘플 1~2개와 UI 샘플 1개를 고릅니다.
-2. 목록에 없는 도메인만 웹검색으로 보충합니다.
+2. 목록에 없는 도메인 및 최신 UI 디자인 레퍼런스(Toss · Apple · Linear · Raycast 등 해당 앱 성격에 맞는 미니멀 사례)를 웹검색으로 보충합니다.
 3. **필수 검증**: 계획서에 올릴 모든 GitHub 저장소는 `scripts/check-repos.mjs`로 실존·별 수·최근 커밋·라이선스를 확인합니다.
    - `NOT_FOUND` / `ARCHIVED` / `LOW_SIGNAL`(별 50 미만)은 제외합니다.
    - `COPYLEFT`(AGPL·GPL) 또는 `NO_LICENSE`는 계획서에 **"보기만 (코드 복사 금지)"** 꼬리표를 붙입니다.
+
+## Phase 2.5 — 인터랙티브 UI 시안 선확정 (파일 수정 0건)
+
+- 코드 작성·스캐폴딩 전에 반드시 `generative_ui` 단독 HTML 아티팩트(`ui_mockup.html`)로 **세련된 클릭형 UI 시안 2종**(예: 에어리 라이트 / 시크릿 다크 등 도메인에 맞는 2가지 무드 + 모바일 `360px` · PC 전환 토글)을 먼저 제시하고 사용자에게 선택·피드백을 받습니다.
+- 시안 작성 시 Phase 2에서 찾은 UI 레퍼런스의 여백·타이포·정보 위계를 반영하며, [references/stack-rules.md](./references/stack-rules.md)의 **중첩 박스 금지·군더더기 배지/주석 제거** 기준을 시안 단계부터 적용합니다.
+- 사용자가 "시안 생략하고 바로 만들어줘"라고 명시한 경우에만 이 단계를 건너뜁니다.
 
 ## Phase 3 — 계획서 작성 및 승인 대기 (파일 수정 0건)
 
@@ -43,7 +52,7 @@ description: >-
   - 화면 목록, D1 테이블(유형 B), MVP 범위
   - **구현 단위 결정**: 화면 1~2개 미니 앱이면 일괄 구현, 3개 이상이면 **핵심 1화면(v0.1) 먼저 확인 후 이어가기**
   - 참고 저장소별 **가져올 것 / 버릴 것 / 라이선스·검증 결과**
-  - 선택 모듈([references/modules.md](./references/modules.md)) 필요 여부
+  - 선택 모듈([references/modules.md](./references/modules.md)) 필요 여부 (`modules/feedback-hub/`, `modules/pwa-install-escape/`, `modules/onboarding-tutorial/` 등)
 
 ---
 

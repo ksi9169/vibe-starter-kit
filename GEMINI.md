@@ -8,6 +8,7 @@
 
 ## 2. 최근 완료된 작업 내역
 *(최근 3건만 한 줄씩 요약, 전체 이력은 [docs/CHANGELOG.md](docs/CHANGELOG.md) 참조)*
+- `v0.3.0` (2026-12-26): 공용 UX 유틸 5종(유형 A/B), `overflow-x: clip`, 선택 모듈 3종(`modules/`), `doctor.mjs` 강화(중복 `id`·`supabase/functions`·`.env` 2단계), 스킬 규칙·테스트 대폭 보강.
 - `v0.2.0` (2026-12-21): `templates/vite-react-hono-d1/`, `scripts/new-app.mjs`, `skills/new-web-app/` (`check-repos.mjs` 포함) 및 회귀 테스트 추가.
 - `v0.1.0` (YYYY-MM-DD): 초기 프로젝트 구조 및 스타터 키트 적용.
 

@@ -13,10 +13,11 @@
 | `scripts/locate-line.mjs` | 번들 줄 번호(`app.js:N:C`, URL+쿼리 포함) ↔ 원본 조각 양방향 역추적 |
 | `scripts/find-fn.mjs` | 함수 선언·화살표 함수 키워드 검색 (파일·줄 범위·길이 즉시 출력) |
 | `scripts/gen-codemap.mjs` | `docs/CODEMAP.md` 경량 코드 위치 지도 자동 생성 (`npm run build` 연동) |
-| `scripts/doctor.mjs` | 1초 정적 점검 (번들·구문·다중 HTML/정수 버전·인라인 핸들러·`.assetsignore` 노출·`.claspignore`·전 구간 시크릿) |
+| `scripts/doctor.mjs` | 1초 정적 점검 (번들·구문·다중 HTML/정수 버전·중복 `id`·인라인 핸들러·`sticky` 경고·`.assetsignore`·`.claspignore`·전 구간 시크릿) |
 | `scripts/bump-version.mjs` | `package.json` · 루트 HTML `?v=` 전체(`--init`·정수/semver) · `sw.js` · `build.gradle` 일괄 갱신 |
-| `variants/vite-ts/` | Vite/React/TS 프로젝트용 선별 적용 세트 (`doctor`, `find-fn`, `codemap`, `pre-commit`, `src/lib/modalNav.ts`) |
+| `variants/vite-ts/` | Vite/React/TS 프로젝트용 선별 적용 세트 (`doctor`·`supabase/functions`·`.env` 2단계 가드, `find-fn`, `codemap`, `pre-commit`, `modalNav.ts`, `uxUtils.ts`) |
 | `templates/vite-react-hono-d1/` | 유형 B 새 웹앱 최소 실행 템플릿 (React 19 + Vite 8 + Tailwind v4 + Hono + Cloudflare Workers + D1) |
+| `modules/` | 실전 검증 선택 조립 모듈 (`pwa-install-escape`, `onboarding-tutorial`, `feedback-hub` — 1차 스캐폴딩 비포함) |
 | `scripts/new-app.mjs` | 새 프로젝트 결정론적 생성기 (`--type a` 바닐라 / `--type b` React+Hono+D1, `--dry-run` 지원) |
 | `skills/apply-starter-kit/` | 기존 프로젝트에 계획 우선(Plan-First)으로 적용하는 Antigravity 전역 스킬 원본 |
 | `skills/new-web-app/` | 새 웹앱 시작(질문→참고 검증→계획 승인→스캐폴딩→첫 화면 검증) Antigravity 전역 스킬 원본 |
@@ -25,7 +26,7 @@
 | `scripts/gen-brand-assets.ps1` | `.NET System.Drawing` 기반 `og-card.png`(1200×630) 및 앱 아이콘 3종 자동 생성 |
 | `.githooks/pre-commit` | 커밋 직전 `doctor.mjs` + 번들 스테이징 누락 자동 차단 가드 |
 | `_headers` | Cloudflare 기본 보안 HTTP 헤더 (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`) |
-| `src/app/010-utils.js` | 공용 `maskPersonalInfo` · `fetchWithRetry` 유틸 |
+| `src/app/010-utils.js` | 공용 `maskPersonalInfo` · `fetchWithRetry` · 초성 검색 · KST 날짜 · `createExpandedStore` · 활성 칩 정렬 · `sanitizeTelHref` |
 | `src/app/015-modal-nav.js` | 시스템 뒤로가기(`BackNav`) · 모달 드래그 오닫힘 방지(`bindBackdropClose`) |
 | `tests/helpers/app-sandbox.mjs` | IIFE 내부 함수를 단위 테스트로 노출하는 Node `vm` 샌드박스 로더 |
 | `tests/tooling/kit-scripts.test.mjs` | 스타터 키트 스크립트 회귀 테스트 |

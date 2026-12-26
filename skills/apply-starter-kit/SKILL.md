@@ -19,7 +19,9 @@ description: >-
   - 로컬 우선 경로 (Windows): `C:\Users\삼성\Documents\바이브 코딩\스타터키트`
   - 로컬 우선 경로 (macOS): `/Users/h1s/vibe-coding/00. 공통·환경설정/vibe-starter-kit`
   - 로컬에 없으면 임시 폴더에 `git clone --depth 1 https://github.com/ksi9169/vibe-starter-kit`로 받아 사용합니다.
-- **Windows PowerShell 규칙**: `.ps1` 래퍼 차단 방지를 위해 항상 `npm.cmd`, `npx.cmd`를 사용합니다.
+- **OS별 실행 규칙**:
+  - Windows PowerShell: `.ps1` 래퍼 차단 방지를 위해 항상 `npm.cmd`, `npx.cmd`를 사용합니다.
+  - macOS: 비대화형 셸에서 Homebrew Node를 찾도록 필요 시 `export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"`를 선행합니다.
 
 ---
 
