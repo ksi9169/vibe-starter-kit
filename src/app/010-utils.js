@@ -33,3 +33,159 @@
     }
     throw lastError;
   }
+
+  // 한글 초성 즉시 검색 (extractChoseong · matchesSearchQuery)
+  const CHOSEONG_LIST = [
+    'ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ',
+    'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'
+  ];
+
+  function extractChoseong(text) {
+    if (text == null) return '';
+    let out = '';
+    const str = String(text);
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      if (code >= 0xac00 && code <= 0xd7a3) {
+        out += CHOSEONG_LIST[Math.floor((code - 0xac00) / 588)];
+      } else {
+        out += str[i].toLowerCase();
+      }
+    }
+    return out;
+  }
+
+  function matchesSearchQuery(text, query) {
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) return true;
+    const hay = String(text || '').toLowerCase();
+    const tokens = q.split(/\s+/).filter(Boolean);
+    let choHay = null;
+    for (const token of tokens) {
+      if (hay.includes(token)) continue;
+      if (/^[ㄱ-ㅎ]+$/.test(token)) {
+        if (choHay === null) choHay = extractChoseong(hay).replace(/\s+/g, '');
+        if (choHay.includes(token)) continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  // KST(Asia/Seoul) 날짜 유틸 (getTodayKST · formatDateYMD)
+  function formatDateYMD(input = new Date(), timeZone = 'Asia/Seoul') {
+    if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
+      return input.trim();
+    }
+    const date = input instanceof Date ? input : new Date(input);
+    if (Number.isNaN(date.getTime())) return '';
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(date);
+    const y = parts.find(p => p.type === 'year')?.value || '';
+    const m = parts.find(p => p.type === 'month')?.value || '';
+    const d = parts.find(p => p.type === 'day')?.value || '';
+    return y && m && d ? `${y}-${m}-${d}` : '';
+  }
+
+  function getTodayKST(now = new Date()) {
+    return formatDateYMD(now, 'Asia/Seoul');
+  }
+
+  // 기본 접힘 시작 + 열림 상태 화이트리스트 기억 저장소 (createExpandedStore)
+  function createExpandedStore(storageKey, storage) {
+    const store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const set = new Set();
+    try {
+      if (store && storageKey) {
+        const raw = store.getItem(storageKey);
+        const parsed = JSON.parse(raw || '[]');
+        if (Array.isArray(parsed)) {
+          parsed.forEach(k => {
+            if (typeof k === 'string' && k) set.add(k);
+          });
+        }
+      }
+    } catch (_) {}
+
+    function persist() {
+      try {
+        if (store && storageKey) {
+          store.setItem(storageKey, JSON.stringify(Array.from(set)));
+        }
+      } catch (_) {}
+    }
+
+    return {
+      isExpanded(key) { return set.has(String(key)); },
+      isCollapsed(key) { return !set.has(String(key)); },
+      expand(key) {
+        const k = String(key || '');
+        if (!k) return false;
+        set.add(k);
+        persist();
+        return true;
+      },
+      collapse(key) {
+        const k = String(key || '');
+        const removed = set.delete(k);
+        persist();
+        return removed;
+      },
+      toggle(key) {
+        const k = String(key || '');
+        if (!k) return false;
+        const next = !set.has(k);
+        if (next) set.add(k);
+        else set.delete(k);
+        persist();
+        return next;
+      },
+      setAll(keys, expanded) {
+        for (const key of keys || []) {
+          const k = String(key || '');
+          if (!k) continue;
+          if (expanded) set.add(k);
+          else set.delete(k);
+        }
+        persist();
+      },
+      list() { return Array.from(set); },
+      clear() {
+        set.clear();
+        persist();
+      }
+    };
+  }
+
+  // 가로 스크롤 필터·서브탭 활성 칩 중앙 정렬
+  function scrollActivePillIntoView(container, selector = '.active, .is-active, [aria-selected="true"], [aria-pressed="true"]') {
+    if (!container || typeof container.querySelector !== 'function') return;
+    const active = container.querySelector(selector);
+    if (!active) return;
+    if (typeof container.scrollTo === 'function' && typeof active.offsetLeft === 'number') {
+      const targetLeft = Math.max(0, active.offsetLeft - (container.clientWidth - active.offsetWidth) / 2);
+      container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    } else if (typeof active.scrollIntoView === 'function') {
+      active.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }
+
+  // 안전한 tel: 링크 정제 및 선택적 지역번호 자동 부착
+  function sanitizeTelHref(phone, defaultAreaCode = '') {
+    if (phone == null) return '';
+    const trimmed = String(phone).trim();
+    if (!trimmed) return '';
+    const plus = trimmed.startsWith('+') ? '+' : '';
+    const cleaned = trimmed.replace(/[^\d-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    const digits = cleaned.replace(/\D/g, '');
+    if (digits.length < 3) return '';
+    const area = String(defaultAreaCode || '').replace(/\D/g, '');
+    if (!plus && area && !digits.startsWith('0') && !digits.startsWith('1') && digits.length >= 7 && digits.length <= 8) {
+      return `tel:${area}-${cleaned}`;
+    }
+    return `tel:${plus}${cleaned}`;
+  }

@@ -58,6 +58,7 @@ test('new-app --type b: 템플릿 생성, 자리표시 0건, 필수 파일 및 d
       'src/index.css',
       'src/lib/api.ts',
       'src/lib/modalNav.ts',
+      'src/lib/uxUtils.ts',
       'src/lib/useModalEffects.ts',
       'public/_headers',
       'scripts/doctor.mjs',
@@ -85,6 +86,10 @@ test('new-app --type b: 템플릿 생성, 자리표시 0건, 필수 파일 및 d
     const pkg = JSON.parse(fs.readFileSync(path.join(outDir, 'package.json'), 'utf8'));
     assert.equal(pkg.name, 'daily-note');
     assert.equal(pkg.description, '일일 메모 앱');
+
+    const indexCss = fs.readFileSync(path.join(outDir, 'src/index.css'), 'utf8');
+    assert.match(indexCss, /overflow-x:\s*clip;/);
+    assert.equal(fs.existsSync(path.join(outDir, 'modules')), false, '1차 스캐폴딩에 modules/ 미복사');
 
     const doc = runNode(outDir, ['scripts/doctor.mjs']);
     assert.equal(doc.status, 0, doc.stdout + doc.stderr);

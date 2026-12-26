@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -74,17 +75,88 @@ if (fs.existsSync(htmlPath)) {
       const inPublic = fs.existsSync(path.join(rootDir, 'public', rel));
       if (!inRoot && !inPublic) missingRefs.push(rel);
     }
+    const markupOnly = html
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+    const seenIds = new Set();
+    const dupIds = new Set();
+    for (const m of markupOnly.matchAll(/\bid=["']([^"']+)["']/g)) {
+      const idVal = m[1].trim();
+      if (!idVal) continue;
+      if (seenIds.has(idVal)) dupIds.add(idVal);
+      else seenIds.add(idVal);
+    }
+
     if (missingRefs.length) {
       fail('html:refs', `index.html에서 존재하지 않는 로컬 파일 참조: ${missingRefs.join(', ')}`);
+    } else if (dupIds.size) {
+      fail('html:duplicate-id', `index.html에 중복 DOM id 발견: ${[...dupIds].join(', ')}`);
     } else {
-      pass('html', 'index.html 로컬 참조 파일 모두 존재');
+      pass('html', 'index.html 로컬 참조 파일 및 고유 id 정상');
     }
   } catch (err) {
     fail('html', err.message);
   }
 }
 
-// 4. 시크릿 하드코딩 스캔 (프론트엔드 index.html·src/**·public/** + 서버 worker/**·functions/**)
+// 3-1. CSS sticky 깨짐 예방 경고 (src/index.css html/body overflow-x: hidden)
+const indexCssPath = path.join(rootDir, 'src/index.css');
+if (fs.existsSync(indexCssPath)) {
+  try {
+    const css = fs.readFileSync(indexCssPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const htmlBodyOverflowRe = /(?:^|[},])\s*(?:html|body)(?:[\s,]+(?:html|body))*\s*\{([^}]*)\}/gi;
+    let lastOverflowX = '';
+    for (const m of css.matchAll(htmlBodyOverflowRe)) {
+      const ov = m[1].match(/\boverflow-x\s*:\s*([a-z-]+)/i);
+      if (ov) lastOverflowX = ov[1].toLowerCase();
+    }
+    if (lastOverflowX === 'hidden') {
+      warn('css:sticky', 'src/index.css html/body에 overflow-x: hidden이 적용되어 position: sticky가 깨질 수 있습니다 → overflow-x: clip 권장');
+    }
+  } catch (_) {}
+}
+
+// 3-2. .env 커밋 차단 2단계 가드 (.gitignore 규칙 + git 추적 여부)
+try {
+  const isExampleEnv = name => /^\.env\.(?:example|sample|template)$/i.test(name);
+  const rootEnvFiles = fs.readdirSync(rootDir).filter(f => (f === '.env' || f.startsWith('.env.')) && !isExampleEnv(f));
+  const gitignorePath = path.join(rootDir, '.gitignore');
+  const gitignoreText = fs.existsSync(gitignorePath) ? fs.readFileSync(gitignorePath, 'utf8') : '';
+  const hasEnvIgnore = /^\s*\/?\.env(?:\.\*|\*)?\s*$/m.test(gitignoreText);
+
+  let envOk = true;
+  if (rootEnvFiles.length > 0 && !hasEnvIgnore) {
+    fail('env', `로컬 ${rootEnvFiles.join(', ')} 파일이 존재하지만 .gitignore에 .env 무시 규칙이 없습니다.`);
+    envOk = false;
+  }
+
+  if (fs.existsSync(path.join(rootDir, '.git'))) {
+    try {
+      const tracked = execFileSync('git', ['ls-files', '--', '.env', '.env.*'], {
+        cwd: rootDir,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        encoding: 'utf8'
+      })
+        .split(/\r?\n/)
+        .map(s => s.trim())
+        .filter(s => s && !isExampleEnv(path.basename(s)));
+      if (tracked.length > 0) {
+        fail('env:tracked', `민감 환경 파일이 Git에 이미 추적 중입니다: ${tracked.join(', ')}`);
+        envOk = false;
+      }
+    } catch (_) {
+      // git 명령 실행 불가 환경에서는 추적 검사를 건너뜀
+    }
+  }
+
+  if (envOk && (rootEnvFiles.length > 0 || hasEnvIgnore)) {
+    pass('env', '.env 무시 및 미추적 상태 정상');
+  }
+} catch (err) {
+  fail('env', err.message);
+}
+
+// 4. 시크릿 하드코딩 스캔 (프론트엔드 index.html·src/**·public/** + 서버 worker/**·functions/**·supabase/functions/**)
 try {
   const secretPatterns = [
     { name: 'Google API Key', re: /\bAIzaSy[A-Za-z0-9_-]{20,}\b/ },
@@ -107,7 +179,7 @@ try {
       else if (/\.(?:tsx?|jsx?|mjs|html|json)$/.test(entry.name)) scanFiles.push(full);
     }
   };
-  for (const dir of ['src', 'public', 'worker', 'functions']) {
+  for (const dir of ['src', 'public', 'worker', 'functions', 'supabase/functions']) {
     walk(path.join(rootDir, dir));
   }
 

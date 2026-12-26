@@ -3,10 +3,11 @@
 @layer base {
   html,
   body {
+    min-height: 100dvh;
     font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui,
       Roboto, "Noto Sans KR", sans-serif;
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   button {
