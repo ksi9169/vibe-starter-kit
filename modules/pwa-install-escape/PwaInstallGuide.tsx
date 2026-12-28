@@ -79,7 +79,7 @@ function buildSteps(appName: string) {
     android: [
       {
         id: 'and-1',
-        label: '1. 브라우저 오른쪽 위 메뉴(⋮) 누르기',
+        label: '1. 브라우저 오른쪽 위 메뉴 ⋮ 누르기',
         detail: '크롬 또는 삼성 인터넷 상단·하단 메뉴 버튼을 열어주세요.',
       },
       {
@@ -96,8 +96,8 @@ function buildSteps(appName: string) {
     ios: [
       {
         id: 'ios-1',
-        label: '1. Safari 아래 공유 버튼(□↑) 누르기',
-        detail: '화면 맨 아래 가운데(또는 주소창 옆) 네모+화살표 아이콘이에요.',
+        label: '1. Safari 아래 공유 버튼 □↑ 누르기',
+        detail: '화면 맨 아래 가운데 또는 주소창 옆 네모+화살표 아이콘이에요.',
       },
       {
         id: 'ios-2',
@@ -113,7 +113,7 @@ function buildSteps(appName: string) {
     pc: [
       {
         id: 'pc-1',
-        label: '1. 주소창 오른쪽 설치 아이콘(⊕) 클릭',
+        label: '1. 주소창 오른쪽 설치 아이콘 ⊕ 클릭',
         detail: 'Chrome·Edge 주소창 오른쪽 끝의 앱 설치 아이콘을 눌러주세요.',
       },
       {
@@ -327,7 +327,7 @@ export function PwaInstallGuide({
                 <>
                   <div className="pwa-icon-hint">
                     <MoreVertical size={15} aria-hidden="true" />
-                    <span>우상단 메뉴(⋮) → 「홈 화면에 추가 / 앱 설치」</span>
+                    <span>우상단 메뉴 ⋮ → 「홈 화면에 추가 / 앱 설치」</span>
                   </div>
                   {renderChecklist(stepsByTab.android)}
                 </>
@@ -363,7 +363,7 @@ export function PwaInstallGuide({
 
               <div className="pwa-icon-hint">
                 <Share size={15} aria-hidden="true" />
-                <span>공유(□↑)</span>
+                <span>공유 □↑</span>
                 <span aria-hidden="true">→</span>
                 <PlusSquare size={15} aria-hidden="true" />
                 <span>홈 화면에 추가</span>

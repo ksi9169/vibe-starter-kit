@@ -13,7 +13,7 @@
 
 ## 3. 모바일·한국어 UX 표준
 - **360px 모바일 우선 & 가로 넘침 차단**: `html, body`는 `position: sticky`를 깨뜨리는 `overflow-x: hidden` 대신 **`overflow-x: clip`**을 사용하고, flex·grid 자식에 `min-width: 0`을 지정합니다. 버튼 줄바꿈 방지(`white-space: nowrap`)와 `min-h-dvh`를 기본 적용합니다.
-- **iOS Safari 대응**: 입력창(`input`/`select`/`textarea`) `16px` 확대 방지, 모달은 `useModalEffects` + `BackNav` + `useBackdropClose`로 뒤로가기 및 드래그 오닫힘 방지.
+- **iOS Safari · 계층형 뒤로가기 대응**: 입력창(`input`/`select`/`textarea`) `16px` 확대 방지, 모달은 `useModalEffects` · 내부 편집/선택 단계는 `useBackStep` · 탭/종료 가드는 `BackNav.setRootBackHandler` + `enableExitGuard`, 배경 오닫힘은 `useBackdropClose`로 처리합니다.
 - **무괄호 UI 레이블**: 화면 버튼·탭·카드 제목·표 머리글·드롭다운 옵션에 부연 설명용 괄호 표기 금지.
 - **세련된 미니멀 디자인 가드**:
   - 시안과 실제 화면 모두 천편일률적인 보라색 그라데이션, 1·2·3단계 중첩 테두리 카드 나열을 피하고, 도메인에 맞는 최신 미니멀 레퍼런스(Toss · Apple · Linear · Raycast 스타일)의 넉넉한 여백·얇은 헤어라인·명확한 타이포 위계(`Pretendard`)·핵심 콘텐츠 중심 캔버스를 기본으로 적용한다.
@@ -30,9 +30,10 @@
 - **접이식 섹션 기본 원칙**:
   - 다중 섹션 대시보드·관리 화면은 **기본 접힘 시작 + 사용자가 연 섹션만 기억(`createExpandedStore`)**을 기본값으로 두고, 섹션 제목 탭 토글과 은은한 `▾`/`▸` 미니 표시로 조작성을 통일한다.
 - **한국어 편의 기본기**: 검색창은 한글 초성 즉시 검색(`matchesSearchQuery`), 날짜는 `Asia/Seoul` 기준(`getTodayKST`), 가로 스크롤 칩 바는 선택 시 중앙 자동 정렬(`scrollActivePillIntoView`)을 우선 적용한다.
+- **PC 전용 선택 강조 · 하단 안전영역 · 조건부 지연 로딩**: 마스터-디테일 목록의 첫 항목 자동 선택 배경은 PC(`md:`) 전용으로 한정하고, 하단 플로팅 액션 바는 고정 `bottom-16` 대신 `env(safe-area-inset-bottom)` 포함 `calc(...)`을 사용한다. 대형 모달 `React.lazy`는 `{open && <Suspense fallback={null}><LazyModal ... /></Suspense>}`로 실제 열릴 때만 마운트해 초기 번들에서 분리한다.
 
 ## 4. 운영·보안·라이선스 원칙
 - **무토큰 기본 운영**: AI 기능이 있더라도 페이지 로드 시 자동 호출하지 않고, 사용자가 명시적으로 버튼을 클릭할 때만 호출합니다.
-- **시크릿 보호**: API 키·토큰은 프론트엔드에 절대 하드코딩하지 않고 Workers Secrets 또는 `.dev.vars`만 사용합니다(`npm run doctor`로 상시 검증).
+- **시크릿 보호 & Fail-Closed**: API 키·토큰은 프론트엔드에 절대 하드코딩하지 않고 Workers Secrets 또는 `.dev.vars`만 사용하며(`npm run doctor`로 상시 검증), 프로덕션에서 필수 시크릿 누락 시 개발용 기본값 폴백 없이 즉시 500으로 거부합니다.
 - **라이선스 준수**: AGPL/GPL 또는 라이선스 미확인 저장소는 화면·UX 참고 전용이며 코드를 복사하지 않습니다.
-- **Cloudflare Workers 기본값**: `wrangler.jsonc`에 당일 `compatibility_date`와 `observability: { enabled: true, traces: { enabled: true } }`를 유지합니다.
+- **Cloudflare Workers 기본값**: `wrangler.jsonc`에 당일 `compatibility_date`와 `observability: { enabled: true, traces: { enabled: true } }`를 유지하고, 같은 계정 `*.workers.dev` 간 호출은 `fetch()` 대신 `services`(Service Binding)를 사용합니다.

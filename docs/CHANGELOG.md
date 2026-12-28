@@ -1,5 +1,11 @@
 # 변경 이력 (CHANGELOG)
 
+## `v0.3.1` (2026-12-28)
+- **유형 B `BackNav` v2 + `useBackStep` 승격 (`variants/vite-ts/src/lib/modalNav.ts`, `templates/.../src/lib/useModalEffects.ts`)**: `setRootBackHandler()`(이전 탭·홈 복귀), 2회차 뒤로가기 즉시 종료(`safeHistoryBack`), 모달 즉시 전환 시 `replaceState` 재사용 및 동시 언마운트 `history.go(-N)` 병합 정리, 내부 편집/선택 단계용 `useBackStep` 훅과 단위 테스트(`tests/modal-nav-ts.test.mjs`) 추가.
+- **PWA 설치 가이드 무괄호 정리 (`modules/pwa-install-escape/PwaInstallGuide.tsx`)**: `메뉴(⋮)`·`공유(□↑)` 등 괄호 UI 레이블 제거로 `stack-rules.md`와 완전 정합화.
+- **유형 B 템플릿 기본기 보강 (`templates/vite-react-hono-d1/`)**: `.gitignore`에 `*.tsbuildinfo` 추가, `src/index.css`에 모바일 공통 유틸(`.section-band`, `.sheet-handle`, `.safe-bottom`, `.nav-safe`, `.no-callout`)과 여러 줄 버튼 `whitespace-normal` 안내 주석 추가.
+- **`new-web-app` 규칙 보강 (`skills/new-web-app/references/stack-rules.md`)**: PC 전용 목록 선택 강조(`md:`), 하단 안전영역 `calc(...)`, `React.lazy` 조건부 마운트, Workers Service Binding 및 프로덕션 시크릿 Fail-Closed 원칙 압축 반영.
+
 ## `v0.3.0` (2026-12-26)
 - **공용 UX 유틸 5종 추가 (`src/app/010-utils.js`, `variants/vite-ts/src/lib/uxUtils.ts`)**: 한글 초성 즉시 검색(`extractChoseong`·`matchesSearchQuery`), KST 날짜(`getTodayKST`·`formatDateYMD`), 기본 접힘·열림 기억(`createExpandedStore`), 활성 칩 중앙 스크롤(`scrollActivePillIntoView`), 안전한 전화 링크(`sanitizeTelHref`) 탑재.
 - **기본 CSS 정교화 (`000-base.css`, `templates/.../src/index.css`)**: `overflow-x: hidden` → `overflow-x: clip` 교체(`position: sticky` 보존), `100dvh`, iOS `16px` 확대 방지, `.has-active-flag` 활성 점 추가.

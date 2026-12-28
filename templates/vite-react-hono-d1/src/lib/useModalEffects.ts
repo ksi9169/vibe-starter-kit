@@ -58,6 +58,31 @@ export function useModalEffects(isOpen: boolean, onClose?: () => void) {
   }, [isOpen]);
 }
 
+export function useBackStep(isActive: boolean, onBack?: () => void) {
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+
+  useEffect(() => {
+    if (!isActive) return;
+    ensureGlobalKeyListener();
+
+    const id = Symbol('step');
+    const navId = `app-step-${++modalSeq}`;
+    const stepBack = () => onBackRef.current?.();
+
+    modalStack.push({ id, navId, close: stepBack });
+    BackNav.pushView(navId, stepBack);
+
+    return () => {
+      const idx = modalStack.findIndex((item) => item.id === id);
+      if (idx !== -1) {
+        modalStack.splice(idx, 1);
+      }
+      BackNav.popView(navId);
+    };
+  }, [isActive]);
+}
+
 export function useBackdropClose(onClose?: () => void) {
   const startedOnBackdropRef = useRef(false);
   const onCloseRef = useRef(onClose);
