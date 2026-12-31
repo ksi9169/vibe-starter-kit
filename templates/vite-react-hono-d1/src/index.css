@@ -37,6 +37,7 @@
   background-color: #d5dce3;
   margin: 8px auto 0;
   flex-shrink: 0;
+  touch-action: none;
 }
 .safe-bottom {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));

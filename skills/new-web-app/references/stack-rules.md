@@ -31,9 +31,13 @@
   - 다중 섹션 대시보드·관리 화면은 **기본 접힘 시작 + 사용자가 연 섹션만 기억(`createExpandedStore`)**을 기본값으로 두고, 섹션 제목 탭 토글과 은은한 `▾`/`▸` 미니 표시로 조작성을 통일한다.
 - **한국어 편의 기본기**: 검색창은 한글 초성 즉시 검색(`matchesSearchQuery`), 날짜는 `Asia/Seoul` 기준(`getTodayKST`), 가로 스크롤 칩 바는 선택 시 중앙 자동 정렬(`scrollActivePillIntoView`)을 우선 적용한다.
 - **PC 전용 선택 강조 · 하단 안전영역 · 조건부 지연 로딩**: 마스터-디테일 목록의 첫 항목 자동 선택 배경은 PC(`md:`) 전용으로 한정하고, 하단 플로팅 액션 바는 고정 `bottom-16` 대신 `env(safe-area-inset-bottom)` 포함 `calc(...)`을 사용한다. 대형 모달 `React.lazy`는 `{open && <Suspense fallback={null}><LazyModal ... /></Suspense>}`로 실제 열릴 때만 마운트해 초기 번들에서 분리한다.
+- **모달·바텀시트 뒷배경 스크롤 격리**: `useModalEffects`의 `position: fixed` 바디 잠금과 함께 백드롭·핸들·헤더에는 `overscroll-none touch-none`, 내부 스크롤 영역에는 `overscroll-contain touch-pan-y`를 적용하고, 중첩 모달이 열리면 아래쪽 바텀시트 스크롤 컨테이너를 `overflow-hidden touch-none`으로 일시 잠근다.
+- **전환 잔상·응답 역전·더블 탭 방지**: 마스터-디테일/바텀시트 전환 시 클릭 즉시 목록 요약으로 선반영하고 하위 영역은 스켈레톤으로 전환하며 `scrollTop = 0` 초기화, 단조 증가 `reqSeqRef`/`AbortController`로 구응답을 폐기하고 자동저장 타이머를 취소한다. 모달은 조건부 마운트로 재오픈 잔상을 없애고 저장·전송·삭제 버튼에는 `submitting` + `disabled`를 필수로 둔다.
+- **테마 시스템 바 동기화 & 터치 `:hover` 격리**: 다크/라이트 테마 전환 시 `<meta name="theme-color">`를 현재 배경색 토큰과 즉시 동기화하고, `:hover` 스타일은 `@media (hover: hover)`로 감싸 모바일 터치 잔상을 차단한다.
 
 ## 4. 운영·보안·라이선스 원칙
 - **무토큰 기본 운영**: AI 기능이 있더라도 페이지 로드 시 자동 호출하지 않고, 사용자가 명시적으로 버튼을 클릭할 때만 호출합니다.
 - **시크릿 보호 & Fail-Closed**: API 키·토큰은 프론트엔드에 절대 하드코딩하지 않고 Workers Secrets 또는 `.dev.vars`만 사용하며(`npm run doctor`로 상시 검증), 프로덕션에서 필수 시크릿 누락 시 개발용 기본값 폴백 없이 즉시 500으로 거부합니다.
 - **라이선스 준수**: AGPL/GPL 또는 라이선스 미확인 저장소는 화면·UX 참고 전용이며 코드를 복사하지 않습니다.
 - **Cloudflare Workers 기본값**: `wrangler.jsonc`에 당일 `compatibility_date`와 `observability: { enabled: true, traces: { enabled: true } }`를 유지하고, 같은 계정 `*.workers.dev` 간 호출은 `fetch()` 대신 `services`(Service Binding)를 사용합니다.
+- **D1·Workers 운영 안전선**: D1 저장 이미지는 적응형 WebP(`<= 600KB`/Base64 `<= 900KB`)로 압축하고 목록 API에서 바이너리 컬럼을 조회하지 않으며, 다른 앱의 D1을 보조 바인딩으로 연결할 때 `migrations_dir`을 절대 지정하지 않습니다. Workers Web Crypto `PBKDF2`는 `60,000`회 이하 + 16바이트 랜덤 솔트를 사용합니다.

@@ -1,4 +1,4 @@
-// 모달 스크롤 잠금, ESC 닫기, 모바일 뒤로가기 및 백드롭 드래그 오닫힘 방지 훅
+// 모달 스크롤 완전 잠금(iOS/Android 스크롤 체이닝 방지), ESC 닫기, 모바일 뒤로가기 및 백드롭 드래그 오닫힘 방지 훅
 import { useEffect, useRef } from 'react';
 import { BackNav } from './modalNav';
 
@@ -9,8 +9,55 @@ interface ModalStackEntry {
 }
 
 const modalStack: ModalStackEntry[] = [];
-let savedBodyOverflow = '';
 let modalSeq = 0;
+let savedScrollY = 0;
+let savedBodyStyles: {
+  overflow: string;
+  position: string;
+  top: string;
+  left: string;
+  right: string;
+  width: string;
+} | null = null;
+let savedHtmlOverscroll = '';
+
+function lockBackgroundScroll() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  savedScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+  const body = document.body;
+  const html = document.documentElement;
+  savedBodyStyles = {
+    overflow: body.style.overflow,
+    position: body.style.position,
+    top: body.style.top,
+    left: body.style.left,
+    right: body.style.right,
+    width: body.style.width,
+  };
+  savedHtmlOverscroll = html.style.overscrollBehavior;
+  html.style.overscrollBehavior = 'none';
+  body.style.overflow = 'hidden';
+  body.style.position = 'fixed';
+  body.style.top = `-${savedScrollY}px`;
+  body.style.left = '0';
+  body.style.right = '0';
+  body.style.width = '100%';
+}
+
+function unlockBackgroundScroll() {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !savedBodyStyles) return;
+  const body = document.body;
+  const html = document.documentElement;
+  html.style.overscrollBehavior = savedHtmlOverscroll;
+  body.style.overflow = savedBodyStyles.overflow;
+  body.style.position = savedBodyStyles.position;
+  body.style.top = savedBodyStyles.top;
+  body.style.left = savedBodyStyles.left;
+  body.style.right = savedBodyStyles.right;
+  body.style.width = savedBodyStyles.width;
+  savedBodyStyles = null;
+  window.scrollTo({ top: savedScrollY, behavior: 'instant' as ScrollBehavior });
+}
 
 function ensureGlobalKeyListener() {
   if (typeof window === 'undefined') return;
@@ -37,8 +84,7 @@ export function useModalEffects(isOpen: boolean, onClose?: () => void) {
     const id = Symbol('modal');
     const navId = `app-modal-${++modalSeq}`;
     if (modalStack.length === 0) {
-      savedBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
+      lockBackgroundScroll();
     }
 
     const closeTop = () => onCloseRef.current?.();
@@ -52,7 +98,7 @@ export function useModalEffects(isOpen: boolean, onClose?: () => void) {
       }
       BackNav.popOverlay(navId);
       if (modalStack.length === 0) {
-        document.body.style.overflow = savedBodyOverflow;
+        unlockBackgroundScroll();
       }
     };
   }, [isOpen]);
